@@ -3,3 +3,5 @@ __pycache__/
 *.nsys-rep
 *.sqlite
 *.qdstrm
+/forwarding_mask*.svg
+/forwarding_mask*.html

@@ -100,4 +100,53 @@ single nonblocking stream, then synchronizes once for the entire batch.
 These experiments omit the H800 profile's optional padding transfers, RDMA,
 and compute to isolate the routed NVLink traffic.
 
+### Plot the forwarding mask
+
+[plot_forwarding_mask.py](experiment_cd/plot_forwarding_mask.py) runs with
+Python 3.9+ on a CPU, using only the standard library. It draws the original
+and reordered masks side by side. Each column represents a destination GPU,
+starting at the next GPU and wrapping around. To reproduce a C/D run, match
+the token count, sender rank, probability and seed. The plot uses the
+benchmark's mask generator and sorts the entire mask before batching.
+
+#### Heatmap for the full experiment
+
+```bash
+python3 experiment_cd/plot_forwarding_mask.py --mode=heatmap \
+  --num_of_input_tokens=8192 --rank=0 --p=0.4 --seed=1234 \
+  --bin-size=64 --output=forwarding_mask_heatmap_8192.svg
+```
+
+Both panels use the same 0–100% color scale. Each cell shows the fraction
+of tokens forwarded to that GPU within a group of consecutive positions.
+For example, 16 selected tokens out of 64 give 25%. The vertical axis shows
+token offsets in each panel's own order. A shorter final group uses its
+actual token count. Use an `.html` output and hover over a cell to see the
+position range, count and percentage.
+
+Heatmap mode defaults to 8,192 tokens. It picks a group size of
+`ceil(num_of_input_tokens / 128)`, giving 128 rows of 64 tokens for this run.
+Use a smaller `--bin-size` for finer detail or a larger one for more smoothing.
+This setting affects only the plot, independently of the benchmark's
+`--batch_size`.
+
+#### Circles for individual tokens
+
+The default `--mode=circles` draws one row per token. A filled circle means
+forward (1) and a hollow circle means skip (0). **From row** gives the
+original index of each mask. The input token data stays in place.
+
+```bash
+# Small static figure
+python3 experiment_cd/plot_forwarding_mask.py --num_of_input_tokens=32 \
+  --rank=0 --p=0.4 --seed=1234 --output=forwarding_mask_32.svg
+
+# Full experiment with a fixed header. Click any row to find its match.
+python3 experiment_cd/plot_forwarding_mask.py --num_of_input_tokens=8192 \
+  --rank=0 --p=0.4 --seed=1234 --output=forwarding_mask_8192.html
+```
+
+With no arguments the script writes
+`forwarding_mask.svg` for 32 tokens on GPU 0 with `p=0.5` and seed 1234.
+
 Run the CPU-only planning tests with `python -m unittest discover -v`.
